@@ -4,6 +4,12 @@
 
 A collaborative final-year engineering project developed at VIT Vellore. This repository presents the technical implementation, reproducible simulator, tests, and selected validation evidence. It does not assign individual modules to individual team members.
 
+## 🎥 Software Demonstration
+
+Watch the software demonstration of Wear-Aware OTA:
+
+[▶ Watch the Demo on YouTube](https://youtu.be/E6NE6dSTGUg)
+
 ## Why this project exists
 
 A cryptographically valid firmware image can still be unsafe to install if the target storage is near failure. Conventional OTA checks focus on image authenticity and version freshness; this project adds a storage-health decision before the update writes to flash.
@@ -123,9 +129,7 @@ docs/
 - Fleet benefits and brick-rate reductions are simulated and depend on model assumptions, thresholds, and the represented failure mechanism.
 - The ESP-IDF build was not independently reproduced as part of preparing this portfolio snapshot; the hardware run log is the evidence supplied with the project.
 
-## Security
 
-Private signing keys and release tokens must never be committed. The `.gitignore` excludes `tools/private/` and local signed images. The PEM files under `firmware/main/certs/` are public trust certificates used by the firmware. Before publishing, inspect any new local configuration, logs, or credentials added to this repository.
 
 ## Project status
 
