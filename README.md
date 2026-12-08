@@ -10,6 +10,10 @@ Watch the software demonstration of Wear-Aware OTA:
 
 [▶ Watch the Demo on YouTube](https://youtu.be/E6NE6dSTGUg)
 
+## 📄 Project Poster
+
+[View the Wear-Aware OTA Project Poster (PDF)](https://github.com/Arnesh-Das/wear-aware-ota/blob/main/Wear-Aware-OTA-Project-Poster.pdf)
+
 ## Why this project exists
 
 A cryptographically valid firmware image can still be unsafe to install if the target storage is near failure. Conventional OTA checks focus on image authenticity and version freshness; this project adds a storage-health decision before the update writes to flash.
