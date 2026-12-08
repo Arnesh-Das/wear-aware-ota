@@ -1,0 +1,37 @@
+# Generated simulator results (tables + figures)
+simulator/results/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# ESP-IDF firmware build artifacts
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+
+# OTA signing material. The PUBLIC halves under firmware/main/certs/ are committed (the
+# firmware compiles them in); the private keys must never leave the signing machine.
+tools/private/
+*.signed.bin
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local toolchain binaries (arduino-cli); not part of the project source.
+tools/bin/
+ota_target/
+ota_server/
+
+# Downloaded external datasets (ML track); too large for git.
+data_external/

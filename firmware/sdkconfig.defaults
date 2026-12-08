@@ -1,0 +1,44 @@
+# Project defaults. ESP32 boots from INTERNAL flash; the W25N01GV is the OTA target.
+CONFIG_IDF_TARGET="esp32"
+
+# Console / logging
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+
+# Main task stack. The RFC 3161 verifier parses a CMS token and an X.509 chain on this
+# stack, so it needs meaningfully more headroom than the original state machine did.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+
+# NVS holds the persistent P/E-fail counter, the anti-rollback fw_version, the last
+# accepted TSA timestamp, and the consecutive-abnormal-reset counter.
+CONFIG_NVS_ENCRYPTION=n
+
+# Do NOT enable transparent flash encryption for the external NAND (unsupported with this
+# chip, brief section 2). Image authenticity is enforced by the ECDSA signature in the
+# manifest instead -- see docs/security_model.md.
+CONFIG_SECURE_FLASH_ENC_ENABLED=n
+
+# --- A/B OTA layout: two app slots so a failed image can roll back to partition A. -----
+CONFIG_PARTITION_TABLE_TWO_OTA=y
+# DevKit V1 boards carry 4 MB of flash; two 1 MB OTA slots + factory need it.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# --- Crypto required by image_verify.c and rfc3161.c ----------------------------------
+# ECDSA P-256 over SHA-256: the image signature and (usually) the TSA's own signature.
+CONFIG_MBEDTLS_ECDSA_C=y
+CONFIG_MBEDTLS_ECP_C=y
+CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y
+# RSA stays enabled: many public TSAs still sign timestamp tokens with RSA keys.
+CONFIG_MBEDTLS_RSA_C=y
+CONFIG_MBEDTLS_PEM_PARSE_C=y
+CONFIG_MBEDTLS_X509_CRT_PARSE_C=y
+CONFIG_MBEDTLS_ASN1_PARSE_C=y
+CONFIG_MBEDTLS_HARDWARE_SHA=y
+
+# --- TLS transport for the OTA fetch --------------------------------------------------
+CONFIG_ESP_TLS_USING_MBEDTLS=y
+CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y
+# The update-server root is pinned (main/certs/server_root.pem), so the full CA bundle
+# is not compiled in -- a smaller trust surface and a smaller binary.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n

@@ -1,0 +1,7 @@
+# Managed-component manifest. Pulls Espressif's official SPI NAND flash driver, which is
+# the base read/write/erase path for the W25N01GV (brief section 2: "Use Espressif's
+# official spi_nand_flash component as the base driver. Do not hand-roll SPI from scratch.
+# Add a thin telemetry layer on top of it.").
+dependencies:
+  espressif/spi_nand_flash: "^1.0.0"
+  idf: ">=5.1"

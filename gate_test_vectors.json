@@ -1,0 +1,109 @@
+{
+  "_comment": "SHARED CONTRACT between simulator/src/gate.py and firmware/main/health_gate.c. Both implementations MUST produce the decision listed here for each input. This file is the single source of truth for gate parity. Do not edit one side without re-running both parity checks.",
+  "_schema": {
+    "config": "GateConfig fields applied to the case (any omitted field uses default_config)",
+    "telemetry": "health_telemetry_t fields fed to the gate",
+    "defers_so_far": "current bounded-defer counter for the device before this evaluation",
+    "expected": "GATE_ADMIT | GATE_DEFER | GATE_ESCALATE"
+  },
+  "default_config": {
+    "lut_escalate_frac": 0.8,
+    "ecc_defer_threshold": 0.02,
+    "pe_defer_threshold": 50,
+    "max_defers": 3
+  },
+  "cases": [
+    {
+      "name": "healthy_admit",
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 0, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_ADMIT"
+    },
+    {
+      "name": "lightly_worn_still_admit",
+      "telemetry": {"ecc_correction_rate": 0.01, "bbm_lut_used": 4, "bbm_lut_capacity": 20, "pe_fail_count": 10},
+      "defers_so_far": 0,
+      "expected": "GATE_ADMIT"
+    },
+    {
+      "name": "ecc_at_threshold_defers",
+      "telemetry": {"ecc_correction_rate": 0.02, "bbm_lut_used": 2, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_DEFER"
+    },
+    {
+      "name": "ecc_above_threshold_defers",
+      "telemetry": {"ecc_correction_rate": 0.05, "bbm_lut_used": 2, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_DEFER"
+    },
+    {
+      "name": "pe_fail_at_threshold_defers",
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 1, "bbm_lut_capacity": 20, "pe_fail_count": 50},
+      "defers_so_far": 0,
+      "expected": "GATE_DEFER"
+    },
+    {
+      "name": "pe_fail_above_threshold_defers",
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 1, "bbm_lut_capacity": 20, "pe_fail_count": 120},
+      "defers_so_far": 0,
+      "expected": "GATE_DEFER"
+    },
+    {
+      "name": "lut_at_escalate_frac_escalates",
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 16, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_ESCALATE"
+    },
+    {
+      "name": "lut_above_escalate_frac_escalates",
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 19, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_ESCALATE"
+    },
+    {
+      "name": "escalate_dominates_defer_when_both_trip",
+      "telemetry": {"ecc_correction_rate": 0.9, "bbm_lut_used": 18, "bbm_lut_capacity": 20, "pe_fail_count": 999},
+      "defers_so_far": 0,
+      "expected": "GATE_ESCALATE"
+    },
+    {
+      "name": "bounded_defer_below_max_still_defers",
+      "telemetry": {"ecc_correction_rate": 0.05, "bbm_lut_used": 2, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 2,
+      "expected": "GATE_DEFER"
+    },
+    {
+      "name": "bounded_defer_at_max_promotes_to_escalate",
+      "telemetry": {"ecc_correction_rate": 0.05, "bbm_lut_used": 2, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 3,
+      "expected": "GATE_ESCALATE"
+    },
+    {
+      "name": "bounded_defer_promotion_does_not_affect_admit",
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 0, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 9,
+      "expected": "GATE_ADMIT"
+    },
+    {
+      "name": "custom_config_lower_lut_frac_escalates_earlier",
+      "config": {"lut_escalate_frac": 0.5},
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 10, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_ESCALATE"
+    },
+    {
+      "name": "custom_config_higher_ecc_threshold_admits",
+      "config": {"ecc_defer_threshold": 0.10},
+      "telemetry": {"ecc_correction_rate": 0.05, "bbm_lut_used": 2, "bbm_lut_capacity": 20, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_ADMIT"
+    },
+    {
+      "name": "zero_capacity_guard_treated_as_full_escalates",
+      "telemetry": {"ecc_correction_rate": 0.0, "bbm_lut_used": 0, "bbm_lut_capacity": 0, "pe_fail_count": 0},
+      "defers_so_far": 0,
+      "expected": "GATE_ESCALATE"
+    }
+  ]
+}

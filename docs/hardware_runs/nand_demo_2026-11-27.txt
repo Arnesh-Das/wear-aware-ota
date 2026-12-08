@@ -1,0 +1,68 @@
+# W25N01GV (MikroElektronika Flash 5 Click, MIKROE-3780) on ESP32 DevKit V1 -- RUN_NAND_DEMO
+# Date: 27 Nov 2026. Firmware commit 95b2589 + working-tree changes (nand_demo.c), ESP-IDF v5.5.5.
+# Wiring: SDI-GPIO23, SDO-GPIO19, SCK-GPIO18, CS-GPIO5, 3V3, GND, WP and HLD to 3V3. SPI 10 MHz.
+# Condensed copy of the serial monitor output: bootloader lines, the board MAC address and the
+# per-step state-machine transition lines after the first attempt are left out. Every result
+# line (REAL, PERM, DEFERRAL, AGE) is unchanged.
+# Section A uses the chip's REAL telemetry. Sections B-D use SIMULATED (injected) telemetry;
+# the gate, the state machine and the NAND erase/program/read-back are real in all sections.
+
+Chip is ESP32-D0WD-V3 (revision v3.1)
+I (316) boot_health: clean reset (reason=1), consecutive abnormal count=0
+I (326) w25n01: JEDEC ID EF AA 21 -- W25N01GV detected
+I (326) nand_live: after reset: SR1(protect)=0x00 SR2(config)=0x18 SR3(status)=0x00 [ECC-E=1 BUF=1 LUT-F=0]
+I (326) nand_live: after unlock: SR1(protect)=0x00 SR2(config)=0x18 SR3(status)=0x00 [ECC-E=1 BUF=1 LUT-F=0]
+I (336) health_gate: health_gate_selftest: 15/15 vectors passed
+I (346) telemetry: init: pe_fail_count=0 (from NVS), window=256
+I (356) boot_health: boot validated after 54 ms -- reset counter cleared
+
+==== A. REAL chip: write update image, read real health, run gate ====
+image: 16 KB of running firmware -> NAND block 981: written and verified
+REAL telemetry: reserve 0/20, ECC rate 0.0000, P/E fails 0
+REAL gate: operating=ADMIT default=ADMIT
+
+==== B. All combinations (SIMULATED telemetry, real state machine + real NAND write) ====
+operating thresholds: reserve >= 0.60 -> ESCALATE; ECC >= 0.25 or P/E >= 120 -> DEFER
+(real here: gate, state machine, NAND erase/program/read-back. Stubs here: download, signature, boot flag, boot validation.)
+PERM,#,reserve,ecc_rate,pe_fails,gate,terminal_state,nand_written
+I (446) ota_sm: transition: IDLE --START--> DOWNLOADING
+I (446) ota_sm: transition: DOWNLOADING --DOWNLOAD_OK--> VERIFY_SIGNATURE
+I (446) ota_sm: transition: VERIFY_SIGNATURE --SIG_OK--> HEALTH_GATE
+I (446) ota_sm: [PRE-WRITE] gate decision: GATE_ADMIT  telemetry{ecc=0.0100 lut=2/20 pe=5 defers=0}
+I (456) ota_sm: transition: HEALTH_GATE --GATE_ADMIT--> WRITE_PARTITION_B
+I (496) ota_sm: transition: WRITE_PARTITION_B --WRITE_OK--> SET_BOOT_FLAG
+I (496) ota_sm: transition: SET_BOOT_FLAG --BOOTFLAG_OK--> REBOOT
+I (496) ota_sm: transition: REBOOT --REBOOTED--> VALIDATE_BOOT
+I (506) ota_sm: transition: VALIDATE_BOOT --VALIDATE_OK--> COMMIT
+PERM,1,2/20,0.01,5,ADMIT,COMMIT,YES (verified)
+PERM,2,2/20,0.01,150,DEFER,DEFERRED,no
+PERM,3,2/20,0.30,5,DEFER,DEFERRED,no
+PERM,4,2/20,0.30,150,DEFER,DEFERRED,no
+PERM,5,13/20,0.01,5,ESCALATE,ESCALATED,no
+PERM,6,13/20,0.01,150,ESCALATE,ESCALATED,no
+PERM,7,13/20,0.30,5,ESCALATE,ESCALATED,no
+PERM,8,13/20,0.30,150,ESCALATE,ESCALATED,no
+PERM,9,0/0,0.01,5,ESCALATE,ESCALATED,no
+
+==== C. Bounded deferral: same worn device, 4 attempts (SIMULATED telemetry) ====
+DEFERRAL,attempt,defers_before,gate,terminal_state,nand_written
+DEFERRAL,1,0,DEFER,DEFERRED,no
+DEFERRAL,2,1,DEFER,DEFERRED,no
+DEFERRAL,3,2,DEFER,DEFERRED,no
+DEFERRAL,4,3,ESCALATE,ESCALATED,no
+
+==== D. Simulated aging (wear-model mean curves, real gate + state machine) ====
+AGE,wear_pct,reserve,ecc_rate,pe_fails,gate_operating,gate_default,nand_written
+AGE,0,0/20,0.002,1,ADMIT,ADMIT,YES
+AGE,10,0/20,0.004,2,ADMIT,ADMIT,YES
+AGE,20,0/20,0.009,4,ADMIT,ADMIT,YES
+AGE,30,0/20,0.018,7,ADMIT,ADMIT,YES
+AGE,40,0/20,0.039,13,ADMIT,DEFER,YES
+AGE,50,1/20,0.080,24,ADMIT,DEFER,YES
+AGE,60,2/20,0.152,42,ADMIT,DEFER,YES
+AGE,70,5/20,0.250,68,DEFER,DEFER,no
+AGE,80,10/20,0.349,100,DEFER,DEFER,no
+AGE,90,15/20,0.421,132,ESCALATE,DEFER,no
+AGE,100,18/20,0.462,158,ESCALATE,ESCALATE,no
+AGE,110,19/20,0.483,176,ESCALATE,ESCALATE,no
+AGE,120,20/20,0.492,187,ESCALATE,ESCALATE,no

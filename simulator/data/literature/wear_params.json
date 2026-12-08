@@ -1,0 +1,144 @@
+{
+  "_comment": "Provenance-tagged parameters for wear_model.py. Each entry records value, units, a provenance class, and a source. provenance is one of: 'datasheet' (Winbond W25N01GV spec), 'literature' (peer-reviewed flash-reliability studies), 'assumption' (NOT sourced -- surfaced in the runtime assumptions report and a prime target for calibration.py to replace with chip-derived values). calibration.py may rewrite an entry's provenance to 'chip' once anchored to real telemetry. NEVER silently invent a number: add it here with provenance 'assumption' and a note.",
+  "_normalization": "Fractions suffixed '_frac' are expressed as a fraction of pe_cycle_rating (i.e. of normalized wear w = pe_cycles / pe_cycle_rating).",
+  "params": {
+    "pe_cycle_rating": {
+      "value": 100000,
+      "units": "P/E cycles",
+      "provenance": "datasheet",
+      "source": "Winbond W25N01GV is SLC NAND; SLC rated endurance ~1e5 P/E cycles (W25N01GV datasheet, endurance spec). Consistent with Grupp et al., 'The Bleak Future of NAND Flash Memory', FAST 2012 (SLC ~1e5)."
+    },
+    "ecc_rate_floor": {
+      "value": 0.001,
+      "units": "corrections per read (rolling)",
+      "provenance": "literature",
+      "source": "Fresh SLC RBER is ~1e-7..1e-8 but per-read *correctable* activity floor observed nonzero; floor set low. Mielke et al., 'Bit Error Rate in NAND Flash Memories', IRPS 2008."
+    },
+    "ecc_rate_eol": {
+      "value": 0.5,
+      "units": "corrections per read (rolling)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: rolling ECC correction rate approached at rated end-of-life. No per-chip measurement yet; calibration.py should anchor this to data/chip_logs/."
+    },
+    "ecc_knee_frac": {
+      "value": 0.7,
+      "units": "fraction of pe_cycle_rating",
+      "provenance": "literature",
+      "source": "RBER rises steeply past ~70% of rated endurance. Cai et al., 'Error Characterization, Mitigation, and Recovery in Flash-Memory-Based Solid-State Drives', Proc. IEEE 2017; Mielke et al. IRPS 2008."
+    },
+    "ecc_scale_frac": {
+      "value": 0.12,
+      "units": "fraction of pe_cycle_rating (logistic width)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: width of the ECC-rate rise around the knee. Shape is literature-supported (logistic), width is not measured -- calibration target."
+    },
+    "bbm_capacity": {
+      "value": 20,
+      "units": "LUT entries",
+      "provenance": "datasheet",
+      "source": "W25N01GV internal bad-block-management LUT holds 20 remap entries (confirmed; W25N01GV datasheet, BBM section -- see telemetry_availability.md). Used as cliff-edge capacity by the gate."
+    },
+    "bbm_eol": {
+      "value": 20,
+      "units": "LUT entries used",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: LUT effectively full at rated EOL. Bad-block growth is literature-supported in shape; the precise EOL fill is a calibration target."
+    },
+    "bbm_knee_frac": {
+      "value": 0.8,
+      "units": "fraction of pe_cycle_rating",
+      "provenance": "literature",
+      "source": "Bad-block growth accelerates late in life, after RBER knee. Schroeder et al., 'Flash Reliability in Production', FAST 2016 (bad-block/UE growth vs wear)."
+    },
+    "bbm_scale_frac": {
+      "value": 0.1,
+      "units": "fraction of pe_cycle_rating (logistic width)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: width of bad-block growth around its knee. Calibration target."
+    },
+    "pfail_base": {
+      "value": 1e-06,
+      "units": "fatal write-failure probability per write",
+      "provenance": "literature",
+      "source": "Baseline program/erase failure probability for fresh SLC is very low. Order-of-magnitude from Mielke et al. IRPS 2008 / Cai et al. Proc. IEEE 2017."
+    },
+    "pfail_eol": {
+      "value": 0.5,
+      "units": "fatal write-failure probability per write",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: per-write fatal-failure probability when the bad-block-LUT is fully exhausted, under *normal* (non-defective) writes. Drives baseline brick rate; explicit sensitivity sweep required (calibration.py)."
+    },
+    "pfail_fullness_knee": {
+      "value": 0.97,
+      "units": "fraction of bad-block-LUT capacity used",
+      "provenance": "literature",
+      "source": "A write becomes FATAL (unrecoverable) precisely when a freshly-generated bad block cannot be remapped -- i.e. when the bad-block reserve (LUT) is essentially exhausted. So the causal variable for bricking is BBM-LUT fullness, not wear directly. Schroeder et al. FAST 2016 (UE growth tracks reserve exhaustion); W25N01GV BBM behaviour."
+    },
+    "pfail_fullness_scale": {
+      "value": 0.03,
+      "units": "fraction of LUT capacity (logistic width)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: sharpness of the normal-write fatal-failure rise vs LUT fullness. Calibration target."
+    },
+    "pe_fail_count_eol": {
+      "value": 200,
+      "units": "cumulative P-FAIL+E-FAIL events",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: cumulative program/erase-failure counter reached at rated EOL. Maps latent wear to the NVS pe_fail_count telemetry signal."
+    },
+    "defect_induced_severity": {
+      "value": 0.9,
+      "units": "max added fatal-failure probability",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: a latent firmware defect (a bad write/erase pattern) generates extra bad blocks per write. On a device whose LUT still has headroom these are remapped (recoverable rollback); on a device whose LUT is nearly full they cannot be remapped -> brick. This is the upper plateau of the defect-induced brick probability."
+    },
+    "defect_fullness_knee": {
+      "value": 0.6,
+      "units": "fraction of bad-block-LUT capacity used",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: LUT-fullness at which a defective image starts bricking devices -- EARLIER than the normal-write knee (0.97) because the defect consumes the remaining reserve in one shot. Devices with LUT headroom survive (rollback); near-full devices brick. This fullness-driven onset is what makes the BBM-LUT signal the minimal sufficient gate input AND what makes rollout ORDERING matter."
+    },
+    "defect_fullness_scale": {
+      "value": 0.05,
+      "units": "fraction of LUT capacity (logistic width)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: width of the defect-induced brick onset vs LUT fullness. In blocks units: a defective image consumes a bounded number of the 20 LUT entries, so the brick onset spreads over roughly +/-1-3 entries (0.05-0.15 fullness) around the knee and the left tail must vanish for a fresh LUT (a defect cannot brick a chip whose reserve absorbs it; see the floor-rescale in wear_model.p_write_failure_from_fullness). Calibration / sensitivity target."
+    },
+    "defect_manifest_knee": {
+      "value": 0.4,
+      "units": "fraction of bad-block-LUT capacity used",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: LUT-fullness at which a defective image's damage becomes OBSERVABLE (boot-validation failure -> recoverable rollback). Below this, the defect's extra bad blocks are silently remapped and validation passes -- the update looks successful, so fleet monitoring sees nothing. Sits below the brick onset (0.6): the rollback zone is the early-warning band between silent absorption and permanent failure. Sensitivity target."
+    },
+    "defect_manifest_scale": {
+      "value": 0.08,
+      "units": "fraction of LUT capacity (logistic width)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: width of the defect-manifestation onset vs LUT fullness. Sensitivity target."
+    },
+    "bbm_noise_sigma": {
+      "value": 0.22,
+      "units": "lognormal sigma (multiplicative)",
+      "provenance": "literature",
+      "source": "Large device-to-device variation in bad-block growth at a given P/E level is well documented. Schroeder et al., FAST 2016 (wide spread of bad-block counts across nominally identical drives); Meza et al., SIGMETRICS 2015 (per-device failure heterogeneity). Drives the spread that makes BBM-LUT the directly-observed causal signal vs noisy proxies."
+    },
+    "ecc_noise_sigma": {
+      "value": 0.3,
+      "units": "lognormal sigma (multiplicative)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: per-device noise on the ECC-correction-rate reading at a given wear level. Makes ECC a NOISY PROXY of wear (not the causal brick variable), so ablation can show it is weaker than the directly-measured BBM-LUT signal."
+    },
+    "pe_noise_sigma": {
+      "value": 0.4,
+      "units": "lognormal sigma (multiplicative)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: per-device noise on the cumulative P/E-fail counter at a given wear level. Weakest proxy of the causal brick variable."
+    },
+    "age_estimate_sigma": {
+      "value": 0.6,
+      "units": "lognormal sigma (multiplicative)",
+      "provenance": "assumption",
+      "source": "ASSUMPTION: error of a fleet controller's HOST-SIDE device-age estimate relative to true P/E cycles. Controllers know deployment time and pushed updates, not actual P/E cycles: local write workload and write amplification vary widely across nominally identical devices (utilization heterogeneity documented in Meza et al., SIGMETRICS 2015). Magnitude is a stated assumption; note that with a hypothetical PERFECT age estimate (sigma=0), age-ordering matches telemetry-ordering in this model -- see rollout_compare docstring."
+    }
+  }
+}

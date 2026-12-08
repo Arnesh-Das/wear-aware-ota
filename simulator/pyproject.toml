@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "storage-health-ota-sim"
+version = "0.1.0"
+description = "Fleet/analysis simulator for the storage-health-aware OTA framework (paper results)."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+# The package is laid out as src/ + experiments/ (run as `python -m experiments.X` from
+# this directory). We don't install it; tests and experiments import via the local path.
+[tool.setuptools]
+packages = ["src", "experiments"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
